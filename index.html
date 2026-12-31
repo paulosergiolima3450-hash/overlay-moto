@@ -6,7 +6,7 @@
 <title>CONTROLE & OVERLAY MOTO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -109,6 +109,12 @@
   body.modo-mapa .mapa-mini { display: block; left: 4px; top: 4px; width: 190px; }
   body.modo-mapa #mapaLeaflet { width: 190px; height: 130px; }
   body.modo-mapa .bairro-nome { font-size: 17px; }
+
+  body.modo-mapa .mapa-mini { width: 200px; }
+  body.modo-mapa #mapaLeaflet { width: 190px; height: 190px; border-radius: 50%; border: 4px solid #000; box-shadow: 0 0 0 3px #22ff88; }
+  body.modo-mapa .bairro-nome { font-size: 18px; margin-top: 6px; }
+  .moto-no-mapa { display: none; }
+  body.modo-mapa .moto-no-mapa { display: block; position: absolute; left: 50%; top: 95px; transform: translate(-50%,-50%); font-size: 34px; z-index: 1000; pointer-events: none; filter: drop-shadow(1px 1px 0 #000) drop-shadow(-1px -1px 0 #000); }
   .chao-linha {
     position: absolute;
     left: 4px;
@@ -664,7 +670,7 @@ buscarDados();
 setInterval(buscarDados, 3000);
 </script>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script>
   (function(){
     if (!document.body.classList.contains('modo-obs') && !document.body.classList.contains('modo-mapa')) return;
@@ -672,6 +678,7 @@ setInterval(buscarDados, 3000);
     if (!navigator.geolocation || typeof L === 'undefined') { bairroEl.textContent = '📍 sem GPS'; return; }
     var mapa = L.map('mapaLeaflet', {zoomControl:false, attributionControl:true, dragging:false, scrollWheelZoom:false, doubleClickZoom:false}).setView([-3.73,-38.52], 15);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(mapa);
+    setTimeout(function(){ mapa.invalidateSize(); }, 600);
     var marcador = L.circleMarker([-3.73,-38.52], {radius:7, color:'#000', weight:2, fillColor:'#22ff88', fillOpacity:1}).addTo(mapa);
     var ultimoBairro = 0;
     function buscarBairro(lat, lon){

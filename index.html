@@ -538,6 +538,7 @@
     <div class="painel-controle">
       <h1>🏍️ CONTROLE DA LIVE</h1>
 
+      <div id="gpsStatus" style="text-align:center;font-weight:700;color:#fbbf24;margin-bottom:10px;">📍 GPS: aguardando permissão...</div>
       <div class="linha-meta-config">
         <span id="meta-resumo">Meta do dia: <strong>R$ 200,00</strong></span>
         <button type="button" class="btn-meta" onclick="alterarMeta()">Alterar Meta</button>
@@ -713,7 +714,7 @@ setInterval(buscarDados, 3000);
       mapa.setView([lat, lon], 16);
       marcador.setLatLng([lat, lon]);
       buscarBairro(lat, lon);
-    }, function(){ bairroEl.textContent = '📍 libera o GPS'; }, {enableHighAccuracy:true, maximumAge:5000, timeout:15000});
+    }, function(){}, {enableHighAccuracy:true, maximumAge:5000, timeout:15000});
   })();
   </script>
 
@@ -740,8 +741,9 @@ setInterval(buscarDados, 3000);
       var agora = Date.now();
       if (agora - ultimo < 8000) return;
       ultimo = agora;
+      var gs=document.getElementById('gpsStatus'); if(gs){gs.textContent='📍 GPS: enviando localização pro OBS ✅'; gs.style.color='#22ff88';}
       fetch('https://ntfy.sh/paulin9-loc-1d3481db3e29ded3', {method:'POST', body: JSON.stringify({lat:pos.coords.latitude, lon:pos.coords.longitude})}).catch(function(){});
-    }, function(){}, {enableHighAccuracy:true, maximumAge:5000, timeout:15000});
+    }, function(e){ var gs=document.getElementById('gpsStatus'); if(gs){gs.textContent='📍 GPS bloqueado: libera a localização deste site no navegador'; gs.style.color='#ef4444';} }, {enableHighAccuracy:true, maximumAge:5000, timeout:15000});
   })();
   </script>
 </body>

@@ -563,6 +563,118 @@ const LINK = 'https://script.google.com/macros/s/AKfycbz68FSijiihhof5kqq_Vntqwmw
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('modo') === 'obs') {
+  document.body.classList.add('modo-obs');
+}
+if (params.get('modo') === 'mapa') {
+  document.body.classList.add('modo-mapa');
+}
+
+let metaDia = parseFloat(localStorage.getItem('meta_live_moto') || '200');
+if (isNaN(metaDia) || metaDia <= 0) metaDia = 200;
+
+let saldoAtual = 0;
+
+function formatarMoeda(num) {
+  return 'R$ ' + Number(num || 0).toFixed(2).replace('.', ',');
+}
+
+function renderizarMeta() {
+  document.getElementById('meta-label').textContent = 'META: ' + formatarMoeda(metaDia);
+  document.getElementById('meta-resumo').innerHTML = 'Meta do dia: <strong>' + formatarMoeda(metaDia) + '</strong>';
+  const pct = Math.max(0, Math.min(100, Math.round((saldoAtual / metaDia) * 100)));
+  document.getElementById('barra-meta').style.width = pct + '%';
+  document.getElementById('meta-pct').textContent = pct + '%';
+}
+
+function travarBotoes(estado) {
+  document.querySelectorAll('.painel-controle button').forEach(b => { b.disabled = estado; });
+}
+
+function aplicarDadosNaTela(d) {
+  saldoAtual = Number(d && d.valor ? d.valor : 0);
+  const entregas = Number(d && d.entregas ? d.entregas : 0);
+  document.getElementById('v').textContent = formatarMoeda(saldoAtual
+);
+  document.getElementById('e').textContent = 'ENTREGAS: ' + entregas;
+  renderizarMeta();
+}
+
+function mostrarStatus(msg, ok) {
+  const s = document.getElementById('status');
+  if (!s) return;
+  s.textContent = msg;
+  s.className = 'status-bar ' + (ok ? 'ok' : 'erro');
+}
+
+function chamarPonte(params, aoResponder, aoFalhar) {
+  const nome = 'cb' + Date.now() + Math.floor(Math.random() * 100000);
+  const script = document.createElement('script');
+  let terminou = false;
+  window[nome] = function(d) {
+    terminou = true;
+    aplicarDadosNaTela(d);
+    if (aoResponder) aoResponder(d);
+    delete window[nome];
+    script.remove();
+  };
+  script.onerror = function() {
+    if (!terminou && aoFalhar) aoFalhar();
+    delete window[nome];
+    script.remove();
+  };
+  script.src = LINK + '?' + params + '&callback=' + nome + '&t=' + Date.now();
+  document.body.appendChild(script);
+}
+
+function buscarDados() {
+  chamarPonte('', null, null);
+}
+
+function enviar(acao) {
+  const campo = document.getElementById('campo');
+  const valor = parseFloat(String(campo.value).replace(',', '.'));
+  if (isNaN(valor) || valor <= 0) { mostrarStatus('Digite o valor da entrega primeiro.', false); return; }
+  travarBotoes(true);
+  chamarPonte('acao=' + acao + '&valor=' + valor, function() {
+    campo.value = '';
+    mostrarStatus(acao === 'adicionar' ? 'Adicionado! Já aparece no OBS.' : 'Subtraído! Já aparece no OBS.', true);
+    travarBotoes(false);
+  }, function() {
+    mostrarStatus('Não consegui enviar. Confere a internet e tenta de novo.', false);
+    travarBotoes(false);
+  });
+}
+
+function zerar() {
+  if (!confirm('Zerar saldo e entregas?')) return;
+  travarBotoes(true);
+  chamarPonte('acao=zerar', function() {
+    mostrarStatus('Zerado! Já aparece no OBS.', true);
+    travarBotoes(false);
+  }, function() {
+    mostrarStatus('Não consegui zerar. Confere a internet e tenta de novo.', false);
+    travarBotoes(false);
+  });
+}
+
+window._estado = {meta: metaDia};
+function publicarEstado() {
+  fetch('https://api.restful-api.dev/objects/ff808181a2289a8e01a2ccb00e71082a', {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name:'paulin9-overlay', data: window._estado})}).catch(function(){});
+}
+function publicarMeta(v) { window._estado.meta = v; publicarEstado(); }
+function alterarMeta() {
+  var campo = document.getElementById('campoMeta');
+  var v = parseFloat(String(campo.value).replace(',', '.'));
+  if (isNaN(v) || v <= 0) { campo.focus(); return; }
+  metaDia = v;
+  localStorage.setItem('meta_live_moto', String(v));
+  renderizarMeta();
+  publicarMeta(v);
+  campo.value = '';
+}
+
+renderizarMeta();
+if (params.get('modo') === 'obs') {
   setInterval(function(){
     fetch('https://api.restful-api.dev/objects/ff808181a2289a8e01a2ccb00e71082a').then(function(r){return r.json();}).then(function(d){
       if (d && d.data && d.data.meta > 0 && d.data.meta !== metaDia) { metaDia = d.data.meta; renderizarMeta(); }

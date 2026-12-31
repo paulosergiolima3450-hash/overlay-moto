@@ -665,14 +665,25 @@ function alterarMeta() {
   metaDia = v;
   localStorage.setItem('meta_live_moto', String(v));
   renderizarMeta();
+  if (window._mqttCli && window._mqttCli.connected) window._mqttCli.publish('paulin9-loc-1d3481db3e29ded3-meta', JSON.stringify({meta: v}), {retain:true});
 }
 
 renderizarMeta();
+if (params.get('modo') === 'obs') {
+  try {
+    var clienteMeta = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+    clienteMeta.on('connect', function(){ clienteMeta.subscribe('paulin9-loc-1d3481db3e29ded3-meta'); });
+    clienteMeta.on('message', function(t, msg){
+      try { var d = JSON.parse(msg.toString()); if (d.meta > 0) { metaDia = d.meta; renderizarMeta(); } } catch(e){}
+    });
+  } catch(e){}
+}
 buscarDados();
 setInterval(buscarDados, 3000);
 </script>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
   <script>
   (function(){
     if (!document.body.classList.contains('modo-obs') && !document.body.classList.contains('modo-mapa')) return;
@@ -697,17 +708,18 @@ setInterval(buscarDados, 3000);
     }
 
     try {
-      var es = new EventSource('https://ntfy.sh/paulin9-loc-1d3481db3e29ded3/sse');
-      es.onmessage = function(ev){
+      var clienteMapa = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+      clienteMapa.on('connect', function(){ clienteMapa.subscribe('paulin9-loc-1d3481db3e29ded3'); });
+      clienteMapa.on('message', function(t, msg){
         try {
-          var dados = JSON.parse(JSON.parse(ev.data).message);
+          var dados = JSON.parse(msg.toString());
           if (dados.lat && dados.lon) {
             mapa.setView([dados.lat, dados.lon], 16);
             marcador.setLatLng([dados.lat, dados.lon]);
             buscarBairro(dados.lat, dados.lon);
           }
         } catch(e){}
-      };
+      });
     } catch(e){}
     navigator.geolocation.watchPosition(function(pos){
       var lat = pos.coords.latitude, lon = pos.coords.longitude;
@@ -725,24 +737,25 @@ setInterval(buscarDados, 3000);
     var ultimo = 0;
 
     try {
-      var es = new EventSource('https://ntfy.sh/paulin9-loc-1d3481db3e29ded3/sse');
-      es.onmessage = function(ev){
+      var clienteMapa = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+      clienteMapa.on('connect', function(){ clienteMapa.subscribe('paulin9-loc-1d3481db3e29ded3'); });
+      clienteMapa.on('message', function(t, msg){
         try {
-          var dados = JSON.parse(JSON.parse(ev.data).message);
+          var dados = JSON.parse(msg.toString());
           if (dados.lat && dados.lon) {
             mapa.setView([dados.lat, dados.lon], 16);
             marcador.setLatLng([dados.lat, dados.lon]);
             buscarBairro(dados.lat, dados.lon);
           }
         } catch(e){}
-      };
+      });
     } catch(e){}
     navigator.geolocation.watchPosition(function(pos){
       var agora = Date.now();
       if (agora - ultimo < 8000) return;
       ultimo = agora;
       var gs=document.getElementById('gpsStatus'); if(gs){gs.textContent='📍 GPS: enviando localização pro OBS ✅'; gs.style.color='#22ff88';}
-      fetch('https://ntfy.sh/paulin9-loc-1d3481db3e29ded3', {method:'POST', body: JSON.stringify({lat:pos.coords.latitude, lon:pos.coords.longitude})}).catch(function(){});
+      if (window._mqttCli && window._mqttCli.connected) window._mqttCli.publish('paulin9-loc-1d3481db3e29ded3', JSON.stringify({lat:pos.coords.latitude, lon:pos.coords.longitude}), {retain:true});
     }, function(e){ var gs=document.getElementById('gpsStatus'); if(gs){gs.textContent='📍 GPS bloqueado: libera a localização deste site no navegador'; gs.style.color='#ef4444';} }, {enableHighAccuracy:true, maximumAge:5000, timeout:15000});
   })();
   </script>

@@ -563,127 +563,11 @@ const LINK = 'https://script.google.com/macros/s/AKfycbz68FSijiihhof5kqq_Vntqwmw
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('modo') === 'obs') {
-  document.body.classList.add('modo-obs');
-}
-if (params.get('modo') === 'mapa') {
-  document.body.classList.add('modo-mapa');
-}
-
-let metaDia = parseFloat(localStorage.getItem('meta_live_moto') || '200');
-if (isNaN(metaDia) || metaDia <= 0) metaDia = 200;
-
-let saldoAtual = 0;
-
-function formatarMoeda(num) {
-  return 'R$ ' + Number(num || 0).toFixed(2).replace('.', ',');
-}
-
-function renderizarMeta() {
-  document.getElementById('meta-label').textContent = 'META: ' + formatarMoeda(metaDia);
-  document.getElementById('meta-resumo').innerHTML = 'Meta do dia: <strong>' + formatarMoeda(metaDia) + '</strong>';
-  const pct = Math.max(0, Math.min(100, Math.round((saldoAtual / metaDia) * 100)));
-  document.getElementById('barra-meta').style.width = pct + '%';
-  document.getElementById('meta-pct').textContent = pct + '%';
-}
-
-function travarBotoes(estado) {
-  document.querySelectorAll('.painel-controle button').forEach(b => { b.disabled = estado; });
-}
-
-function aplicarDadosNaTela(d) {
-  saldoAtual = Number(d && d.valor ? d.valor : 0);
-  const entregas = Number(d && d.entregas ? d.entregas : 0);
-  document.getElementById('v').textContent = formatarMoeda(saldoAtual
-);
-  document.getElementById('e').textContent = 'ENTREGAS: ' + entregas;
-  renderizarMeta();
-}
-
-function mostrarStatus(msg, ok) {
-  const s = document.getElementById('status');
-  if (!s) return;
-  s.textContent = msg;
-  s.className = 'status-bar ' + (ok ? 'ok' : 'erro');
-}
-
-function chamarPonte(params, aoResponder, aoFalhar) {
-  const nome = 'cb' + Date.now() + Math.floor(Math.random() * 100000);
-  const script = document.createElement('script');
-  let terminou = false;
-  window[nome] = function(d) {
-    terminou = true;
-    aplicarDadosNaTela(d);
-    if (aoResponder) aoResponder(d);
-    delete window[nome];
-    script.remove();
-  };
-  script.onerror = function() {
-    if (!terminou && aoFalhar) aoFalhar();
-    delete window[nome];
-    script.remove();
-  };
-  script.src = LINK + '?' + params + '&callback=' + nome + '&t=' + Date.now();
-  document.body.appendChild(script);
-}
-
-function buscarDados() {
-  chamarPonte('', null, null);
-}
-
-function enviar(acao) {
-  const campo = document.getElementById('campo');
-  const valor = parseFloat(String(campo.value).replace(',', '.'));
-  if (isNaN(valor) || valor <= 0) { mostrarStatus('Digite o valor da entrega primeiro.', false); return; }
-  travarBotoes(true);
-  chamarPonte('acao=' + acao + '&valor=' + valor, function() {
-    campo.value = '';
-    mostrarStatus(acao === 'adicionar' ? 'Adicionado! Já aparece no OBS.' : 'Subtraído! Já aparece no OBS.', true);
-    travarBotoes(false);
-  }, function() {
-    mostrarStatus('Não consegui enviar. Confere a internet e tenta de novo.', false);
-    travarBotoes(false);
-  });
-}
-
-function zerar() {
-  if (!confirm('Zerar saldo e entregas?')) return;
-  travarBotoes(true);
-  chamarPonte('acao=zerar', function() {
-    mostrarStatus('Zerado! Já aparece no OBS.', true);
-    travarBotoes(false);
-  }, function() {
-    mostrarStatus('Não consegui zerar. Confere a internet e tenta de novo.', false);
-    travarBotoes(false);
-  });
-}
-
-function publicarMeta(v) {
-  try {
-    if (!window._mqttCli) window._mqttCli = mqtt.connect('wss://test.mosquitto.org:8081/mqtt');
-    var enviar = function(){ window._mqttCli.publish('paulin9-loc-1d3481db3e29ded3-meta', JSON.stringify({meta: v}), {retain:true}); };
-    if (window._mqttCli.connected) enviar(); else window._mqttCli.once('connect', enviar);
-  } catch(e){}
-}
-function alterarMeta() {
-  var campo = document.getElementById('campoMeta');
-  var v = parseFloat(String(campo.value).replace(',', '.'));
-  if (isNaN(v) || v <= 0) { campo.focus(); return; }
-  metaDia = v;
-  localStorage.setItem('meta_live_moto', String(v));
-  renderizarMeta();
-  publicarMeta(v);
-  campo.value = '';
-}
-
-renderizarMeta();
-if (params.get('modo') === 'obs') {
-  try {
-    var clienteMeta = mqtt.connect('wss://test.mosquitto.org:8081/mqtt');
-    clienteMeta.on('connect', function(){ clienteMeta.subscribe('paulin9-loc-1d3481db3e29ded3-meta'); });
-    clienteMeta.on('message', function(t, msg){
-      try { var d = JSON.parse(msg.toString()); if (d.meta > 0) { metaDia = d.meta; renderizarMeta(); } } catch(e){}
-    });
-  } catch(e){}
+  setInterval(function(){
+    fetch('https://api.restful-api.dev/objects/ff808181a2289a8e01a2ccb00e71082a').then(function(r){return r.json();}).then(function(d){
+      if (d && d.data && d.data.meta > 0 && d.data.meta !== metaDia) { metaDia = d.data.meta; renderizarMeta(); }
+    }).catch(function(){});
+  }, 3000);
 }
 buscarDados();
 setInterval(buscarDados, 3000);
@@ -714,20 +598,15 @@ setInterval(buscarDados, 3000);
         }).catch(function(){});
     }
 
-    try {
-      var clienteMapa = mqtt.connect('wss://test.mosquitto.org:8081/mqtt');
-      clienteMapa.on('connect', function(){ clienteMapa.subscribe('paulin9-loc-1d3481db3e29ded3'); });
-      clienteMapa.on('message', function(t, msg){
-        try {
-          var dados = JSON.parse(msg.toString());
-          if (dados.lat && dados.lon) {
-            mapa.setView([dados.lat, dados.lon], 16);
-            marcador.setLatLng([dados.lat, dados.lon]);
-            buscarBairro(dados.lat, dados.lon);
-          }
-        } catch(e){}
-      });
-    } catch(e){}
+    setInterval(function(){
+      fetch('https://api.restful-api.dev/objects/ff808181a2289a8e01a2ccb00e71082a').then(function(r){return r.json();}).then(function(d){
+        if (d && d.data && d.data.lat && d.data.lon) {
+          mapa.setView([d.data.lat, d.data.lon], 16);
+          marcador.setLatLng([d.data.lat, d.data.lon]);
+          buscarBairro(d.data.lat, d.data.lon);
+        }
+      }).catch(function(){});
+    }, 4000);
     navigator.geolocation.watchPosition(function(pos){
       var lat = pos.coords.latitude, lon = pos.coords.longitude;
       mapa.setView([lat, lon], 16);
@@ -743,26 +622,21 @@ setInterval(buscarDados, 3000);
     if (!navigator.geolocation) return;
     var ultimo = 0;
 
-    try {
-      var clienteMapa = mqtt.connect('wss://test.mosquitto.org:8081/mqtt');
-      clienteMapa.on('connect', function(){ clienteMapa.subscribe('paulin9-loc-1d3481db3e29ded3'); });
-      clienteMapa.on('message', function(t, msg){
-        try {
-          var dados = JSON.parse(msg.toString());
-          if (dados.lat && dados.lon) {
-            mapa.setView([dados.lat, dados.lon], 16);
-            marcador.setLatLng([dados.lat, dados.lon]);
-            buscarBairro(dados.lat, dados.lon);
-          }
-        } catch(e){}
-      });
-    } catch(e){}
+    setInterval(function(){
+      fetch('https://api.restful-api.dev/objects/ff808181a2289a8e01a2ccb00e71082a').then(function(r){return r.json();}).then(function(d){
+        if (d && d.data && d.data.lat && d.data.lon) {
+          mapa.setView([d.data.lat, d.data.lon], 16);
+          marcador.setLatLng([d.data.lat, d.data.lon]);
+          buscarBairro(d.data.lat, d.data.lon);
+        }
+      }).catch(function(){});
+    }, 4000);
     navigator.geolocation.watchPosition(function(pos){
       var agora = Date.now();
       if (agora - ultimo < 8000) return;
       ultimo = agora;
       var gs=document.getElementById('gpsStatus'); if(gs){gs.textContent='📍 GPS: enviando localização pro OBS ✅'; gs.style.color='#22ff88';}
-      if (window._mqttCli && window._mqttCli.connected) window._mqttCli.publish('paulin9-loc-1d3481db3e29ded3', JSON.stringify({lat:pos.coords.latitude, lon:pos.coords.longitude}), {retain:true});
+      window._estado.lat = pos.coords.latitude; window._estado.lon = pos.coords.longitude; publicarEstado();
     }, function(e){ var gs=document.getElementById('gpsStatus'); if(gs){gs.textContent='📍 GPS bloqueado: libera a localização deste site no navegador'; gs.style.color='#ef4444';} }, {enableHighAccuracy:true, maximumAge:5000, timeout:15000});
   })();
   </script>

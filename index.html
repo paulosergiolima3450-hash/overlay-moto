@@ -541,7 +541,7 @@
       <div id="gpsStatus" style="text-align:center;font-weight:700;color:#fbbf24;margin-bottom:10px;">📍 GPS: aguardando permissão...</div>
       <div class="linha-meta-config">
         <span id="meta-resumo">Meta do dia: <strong>R$ 200,00</strong></span>
-        <button type="button" class="btn-meta" onclick="alterarMeta()">Alterar Meta</button>
+        <input type="text" inputmode="decimal" id="campoMeta" placeholder="Nova meta" style="width:90px;padding:8px;border-radius:8px;border:1px solid #555;background:#111;color:#fff;"> <button type="button" class="btn-meta" onclick="alterarMeta()">Alterar Meta</button>
       </div>
 
       <input type="text" inputmode="decimal" id="campo" placeholder="Valor da entrega (ex: 8,50)">
@@ -658,14 +658,15 @@ function zerar() {
 }
 
 function alterarMeta() {
-  const nova = prompt('Nova meta do dia (R$):', String(metaDia).replace('.', ','));
-  if (nova === null) return;
-  const v = parseFloat(String(nova).replace(',', '.'));
-  if (isNaN(v) || v <= 0) return;
+  var campo = document.getElementById('campoMeta');
+  var v = parseFloat(String(campo.value).replace(',', '.'));
+  if (isNaN(v) || v <= 0) { campo.focus(); return; }
   metaDia = v;
   localStorage.setItem('meta_live_moto', String(v));
   renderizarMeta();
-  if (window._mqttCli && window._mqttCli.connected) window._mqttCli.publish('paulin9-loc-1d3481db3e29ded3-meta', JSON.stringify({meta: v}), {retain:true});
+  var topicoMeta = (document.body.innerHTML.match(/paulin9-loc-[a-f0-9]+/) || [])[0];
+  if (window._mqttCli && window._mqttCli.connected && topicoMeta) window._mqttCli.publish(topicoMeta + '-meta', JSON.stringify({meta: v}), {retain:true});
+  campo.value = '';
 }
 
 renderizarMeta();

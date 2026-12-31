@@ -751,6 +751,7 @@ setInterval(buscarDados, 3000);
       ultimo = agora;
       var gs=document.getElementById('gpsStatus'); if(gs){gs.textContent='📍 GPS: enviando localização pro OBS ✅'; gs.style.color='#22ff88';}
       window._estado.lat = pos.coords.latitude; window._estado.lon = pos.coords.longitude; publicarEstado();
+      if (!window._gpsTimer) window._gpsTimer = setInterval(publicarEstado, 8000);
     }, function(e){ var gs=document.getElementById('gpsStatus'); if(gs){gs.textContent='📍 GPS bloqueado: libera a localização deste site no navegador'; gs.style.color='#ef4444';} }, {enableHighAccuracy:true, maximumAge:5000, timeout:15000});
   })();
   </script>

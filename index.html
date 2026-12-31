@@ -95,7 +95,7 @@
   .roda-svg { transform-origin: center; transform-box: fill-box; animation: girarRoda 0.28s linear infinite; }
 
   .mapa-mini { position: absolute; left: 275px; top: 6px; z-index: 5; width: 150px; text-align: center; display: none; }
-  body.modo-obs .mapa-mini { display: block; }
+  body.modo-obs .mapa-mini { display: none !important; }
   #mapaLeaflet { width: 150px; height: 96px; border: 2px solid #000; border-radius: 10px; overflow: hidden; background: #111; }
   .bairro-nome { margin-top: 3px; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: .5px; color: #fff; -webkit-text-stroke: 1px #000; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
   .leaflet-control-attribution { font-size: 7px !important; }
@@ -687,7 +687,7 @@ setInterval(buscarDados, 3000);
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
   <script>
   (function(){
-    if (!document.body.classList.contains('modo-obs') && !document.body.classList.contains('modo-mapa')) return;
+    if (!document.body.classList.contains('modo-mapa')) return;
     var bairroEl = document.getElementById('bairroNome');
     if (!navigator.geolocation || typeof L === 'undefined') { bairroEl.textContent = '📍 sem GPS'; return; }
     var mapa = L.map('mapaLeaflet', {zoomControl:false, attributionControl:true, dragging:false, scrollWheelZoom:false, doubleClickZoom:false}).setView([-3.73,-38.52], 15);

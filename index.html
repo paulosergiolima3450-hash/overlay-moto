@@ -103,7 +103,7 @@
   body.modo-mapa { background: transparent !important; overflow: hidden; }
   body.modo-mapa .painel-controle, body.modo-mapa .preview-label, body.modo-mapa .status-bar,
   body.modo-mapa .titulo-saldo, body.modo-mapa .valor-principal, body.modo-mapa .entregas-texto,
-  body.modo-mapa .meta-linha, body.modo-mapa .moto-cena { display: none !important; }
+  body.modo-mapa .meta-linha, body.modo-mapa .moto-cena, body.modo-mapa .barra-progresso-destaque { display: none !important; }
   body.modo-mapa .container-geral { max-width: 100%; padding: 4px; margin: 0; }
   body.modo-mapa .overlay-box { min-height: auto; padding: 0; }
   body.modo-mapa .mapa-mini { display: block; left: 4px; top: 4px; width: 190px; }
@@ -532,6 +532,7 @@
         <span id="meta-label">META: R$ 200,00</span>
         <span id="meta-pct">0%</span>
       </div>
+      <div class="mapa-mini"><div id="mapaLeaflet"></div><div class="moto-no-mapa">🛵</div><div class="bairro-nome" id="bairroNome">📍 localizando...</div></div>
     </div>
 
     <div class="painel-controle">

@@ -561,3 +561,70 @@ function aplicarDadosNaTela(d) {
   saldoAtual = Number(d && d.valor ? d.valor : 0);
   const entregas = Number(d && d.entregas ? d.entregas : 0);
   document.getElementById('v').textContent = formatarMoeda(saldoAtual
+);
+  document.getElementById('e').textContent = 'ENTREGAS: ' + entregas;
+  renderizarMeta();
+}
+
+function mostrarStatus(msg, ok) {
+  const s = document.getElementById('status');
+  if (!s) return;
+  s.textContent = msg;
+  s.className = 'status-bar ' + (ok ? 'ok' : 'erro');
+}
+
+async function buscarDados() {
+  try {
+    const r = await fetch(LINK + '?t=' + Date.now());
+    const d = await r.json();
+    aplicarDadosNaTela(d);
+  } catch (e) { /* mantém o que está na tela */ }
+}
+
+async function enviar(acao) {
+  const campo = document.getElementById('campo');
+  const valor = parseFloat(String(campo.value).replace(',', '.'));
+  if (isNaN(valor) || valor <= 0) { mostrarStatus('Digite o valor da entrega primeiro.', false); return; }
+  travarBotoes(true);
+  try {
+    const r = await fetch(LINK + '?acao=' + acao + '&valor=' + valor + '&t=' + Date.now());
+    const d = await r.json();
+    aplicarDadosNaTela(d);
+    campo.value = '';
+    mostrarStatus(acao === 'adicionar' ? 'Adicionado! Já aparece no OBS.' : 'Subtraído! Já aparece no OBS.', true);
+  } catch (e) {
+    mostrarStatus('Não consegui enviar. Confere a internet e tenta de novo.', false);
+  }
+  travarBotoes(false);
+}
+
+async function zerar() {
+  if (!confirm('Zerar saldo e entregas?')) return;
+  travarBotoes(true);
+  try {
+    const r = await fetch(LINK + '?acao=zerar&t=' + Date.now());
+    const d = await r.json();
+    aplicarDadosNaTela(d);
+    mostrarStatus('Zerado! Já aparece no OBS.', true);
+  } catch (e) {
+    mostrarStatus('Não consegui zerar. Confere a internet e tenta de novo.', false);
+  }
+  travarBotoes(false);
+}
+
+function alterarMeta() {
+  const nova = prompt('Nova meta do dia (R$):', String(metaDia).replace('.', ','));
+  if (nova === null) return;
+  const v = parseFloat(String(nova).replace(',', '.'));
+  if (isNaN(v) || v <= 0) return;
+  metaDia = v;
+  localStorage.setItem('meta_live_moto', String(v));
+  renderizarMeta();
+}
+
+renderizarMeta();
+buscarDados();
+setInterval(buscarDados, 3000);
+</script>
+</body>
+</html>

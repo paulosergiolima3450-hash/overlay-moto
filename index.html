@@ -6,7 +6,8 @@
 <title>CONTROLE & OVERLAY MOTO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg-controle: #111318;
@@ -92,6 +93,12 @@
   .biz-svg { position: absolute; left: 0; bottom: 2px; width: 92px; height: 62px; overflow: visible; }
   .rosto-paulin { position: absolute; left: 30px; bottom: 38px; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #000; background: #000; }
   .roda-svg { transform-origin: center; transform-box: fill-box; animation: girarRoda 0.28s linear infinite; }
+
+  .mapa-mini { position: absolute; right: 8px; top: 6px; width: 150px; text-align: center; display: none; }
+  body.modo-obs .mapa-mini { display: block; }
+  #mapaLeaflet { width: 150px; height: 96px; border: 2px solid #000; border-radius: 10px; overflow: hidden; background: #111; }
+  .bairro-nome { margin-top: 3px; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: .5px; color: #fff; -webkit-text-stroke: 1px #000; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+  .leaflet-control-attribution { font-size: 7px !important; }
   .chao-linha {
     position: absolute;
     left: 4px;
@@ -643,5 +650,36 @@ renderizarMeta();
 buscarDados();
 setInterval(buscarDados, 3000);
 </script>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+  (function(){
+    if (!document.body.classList.contains('modo-obs')) return;
+    var bairroEl = document.getElementById('bairroNome');
+    if (!navigator.geolocation || typeof L === 'undefined') { bairroEl.textContent = '📍 sem GPS'; return; }
+    var mapa = L.map('mapaLeaflet', {zoomControl:false, attributionControl:true, dragging:false, scrollWheelZoom:false, doubleClickZoom:false}).setView([-3.73,-38.52], 15);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(mapa);
+    var marcador = L.circleMarker([-3.73,-38.52], {radius:7, color:'#000', weight:2, fillColor:'#22ff88', fillOpacity:1}).addTo(mapa);
+    var ultimoBairro = 0;
+    function buscarBairro(lat, lon){
+      var agora = Date.now();
+      if (agora - ultimoBairro < 15000) return;
+      ultimoBairro = agora;
+      fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&lat=' + lat + '&lon=' + lon)
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          var a = (d && d.address) || {};
+          var nome = a.suburb || a.neighbourhood || a.city_district || a.town || a.city || '';
+          if (nome) bairroEl.textContent = '📍 ' + nome;
+        }).catch(function(){});
+    }
+    navigator.geolocation.watchPosition(function(pos){
+      var lat = pos.coords.latitude, lon = pos.coords.longitude;
+      mapa.setView([lat, lon], 16);
+      marcador.setLatLng([lat, lon]);
+      buscarBairro(lat, lon);
+    }, function(){ bairroEl.textContent = '📍 libera o GPS'; }, {enableHighAccuracy:true, maximumAge:5000, timeout:15000});
+  })();
+  </script>
 </body>
 </html>

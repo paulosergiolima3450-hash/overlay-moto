@@ -710,7 +710,7 @@ setInterval(buscarDados, 3000);
         }).catch(function(){});
     }
 
-    setInterval(function(){
+    function atualizarMapa(){
       fetch('https://api.restful-api.dev/objects/ff808181a2289a8e01a2ccb00e71082a').then(function(r){return r.json();}).then(function(d){
         if (d && d.data && d.data.lat && d.data.lon) {
           mapa.setView([d.data.lat, d.data.lon], 16);
@@ -718,7 +718,9 @@ setInterval(buscarDados, 3000);
           buscarBairro(d.data.lat, d.data.lon);
         }
       }).catch(function(){});
-    }, 4000);
+    }
+    atualizarMapa();
+    setInterval(atualizarMapa, 4000);
     navigator.geolocation.watchPosition(function(pos){
       var lat = pos.coords.latitude, lon = pos.coords.longitude;
       mapa.setView([lat, lon], 16);

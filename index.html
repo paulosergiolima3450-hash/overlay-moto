@@ -573,43 +573,55 @@ function mostrarStatus(msg, ok) {
   s.className = 'status-bar ' + (ok ? 'ok' : 'erro');
 }
 
-async function buscarDados() {
-  try {
-    const r = await fetch(LINK + '?t=' + Date.now());
-    const d = await r.json();
+function chamarPonte(params, aoResponder, aoFalhar) {
+  const nome = 'cb' + Date.now() + Math.floor(Math.random() * 100000);
+  const script = document.createElement('script');
+  let terminou = false;
+  window[nome] = function(d) {
+    terminou = true;
     aplicarDadosNaTela(d);
-  } catch (e) { /* mantém o que está na tela */ }
+    if (aoResponder) aoResponder(d);
+    delete window[nome];
+    script.remove();
+  };
+  script.onerror = function() {
+    if (!terminou && aoFalhar) aoFalhar();
+    delete window[nome];
+    script.remove();
+  };
+  script.src = LINK + '?' + params + '&callback=' + nome + '&t=' + Date.now();
+  document.body.appendChild(script);
 }
 
-async function enviar(acao) {
+function buscarDados() {
+  chamarPonte('', null, null);
+}
+
+function enviar(acao) {
   const campo = document.getElementById('campo');
   const valor = parseFloat(String(campo.value).replace(',', '.'));
   if (isNaN(valor) || valor <= 0) { mostrarStatus('Digite o valor da entrega primeiro.', false); return; }
   travarBotoes(true);
-  try {
-    const r = await fetch(LINK + '?acao=' + acao + '&valor=' + valor + '&t=' + Date.now());
-    const d = await r.json();
-    aplicarDadosNaTela(d);
+  chamarPonte('acao=' + acao + '&valor=' + valor, function() {
     campo.value = '';
     mostrarStatus(acao === 'adicionar' ? 'Adicionado! Já aparece no OBS.' : 'Subtraído! Já aparece no OBS.', true);
-  } catch (e) {
+    travarBotoes(false);
+  }, function() {
     mostrarStatus('Não consegui enviar. Confere a internet e tenta de novo.', false);
-  }
-  travarBotoes(false);
+    travarBotoes(false);
+  });
 }
 
-async function zerar() {
+function zerar() {
   if (!confirm('Zerar saldo e entregas?')) return;
   travarBotoes(true);
-  try {
-    const r = await fetch(LINK + '?acao=zerar&t=' + Date.now());
-    const d = await r.json();
-    aplicarDadosNaTela(d);
+  chamarPonte('acao=zerar', function() {
     mostrarStatus('Zerado! Já aparece no OBS.', true);
-  } catch (e) {
+    travarBotoes(false);
+  }, function() {
     mostrarStatus('Não consegui zerar. Confere a internet e tenta de novo.', false);
-  }
-  travarBotoes(false);
+    travarBotoes(false);
+  });
 }
 
 function alterarMeta() {
